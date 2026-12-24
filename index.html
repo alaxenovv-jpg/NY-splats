@@ -20,67 +20,39 @@
       <canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
       <div class="frame-plane" id="framePlane" aria-hidden="true">
-        <svg class="window-frame" viewBox="0 0 320 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="window-frame" viewBox="0 0 320 380" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="frameMetal" x1="16" y1="24" x2="306" y2="490" gradientUnits="userSpaceOnUse">
+            <linearGradient id="frameMetal" x1="16" y1="16" x2="304" y2="364" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#f8e8b6" />
               <stop offset="0.22" stop-color="#b9d6e8" />
               <stop offset="0.48" stop-color="#fff7dd" />
               <stop offset="0.71" stop-color="#7ea6be" />
               <stop offset="1" stop-color="#e5cd8d" />
             </linearGradient>
-            <linearGradient id="glassFill" x1="160" y1="22" x2="160" y2="496" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#173a55" stop-opacity="0.9" />
-              <stop offset="0.5" stop-color="#0a2034" stop-opacity="0.93" />
-              <stop offset="1" stop-color="#05121e" stop-opacity="0.96" />
-            </linearGradient>
-            <radialGradient id="glassGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(160 190) rotate(90) scale(210 150)">
-              <stop offset="0" stop-color="#b9ecff" stop-opacity="0.22" />
-              <stop offset="1" stop-color="#b9ecff" stop-opacity="0" />
-            </radialGradient>
-            <linearGradient id="sill" x1="2" y1="497" x2="318" y2="497" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#6e92aa" />
-              <stop offset="0.5" stop-color="#f4e4b3" />
-              <stop offset="1" stop-color="#6e92aa" />
-            </linearGradient>
             <filter id="frameShadow" x="-20%" y="-20%" width="140%" height="150%">
-              <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#00070d" flood-opacity="0.75" />
+              <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#00070d" flood-opacity="0.72" />
             </filter>
           </defs>
 
           <g filter="url(#frameShadow)">
             <path
-              d="M14 478V180C14 82 76 22 160 22C244 22 306 82 306 180V478C306 488 298 496 288 496H32C22 496 14 488 14 478Z"
-              fill="url(#glassFill)"
+              fill-rule="evenodd"
+              clip-rule="evenodd"
+              d="M44 22H276C287.732 22 298 32.268 298 44V336C298 348.268 287.732 358 276 358H44C32.268 358 22 348.268 22 336V44C22 32.268 32.268 22 44 22ZM60 42C49.5072 42 42 49.5072 42 60V320C42 330.493 49.5072 338 60 338H260C270.493 338 278 330.493 278 320V60C278 49.5072 270.493 42 260 42H60Z"
+              fill="url(#frameMetal)"
             />
-            <path
-              d="M14 478V180C14 82 76 22 160 22C244 22 306 82 306 180V478C306 488 298 496 288 496H32C22 496 14 488 14 478Z"
-              fill="url(#glassGlow)"
-            />
-            <path
-              d="M14 478V180C14 82 76 22 160 22C244 22 306 82 306 180V478C306 488 298 496 288 496H32C22 496 14 488 14 478Z"
-              stroke="url(#frameMetal)"
-              stroke-width="9"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M26 470V182C26 91 83 34 160 34C237 34 294 91 294 182V470"
-              stroke="#ffffff"
-              stroke-opacity="0.24"
-              stroke-width="1.5"
-              stroke-linecap="round"
-            />
-            <rect x="2" y="494" width="316" height="8" rx="4" fill="url(#sill)" />
+            <rect x="22" y="22" width="276" height="336" rx="22" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5" />
+            <rect x="42" y="42" width="236" height="296" rx="18" stroke="#06131f" stroke-opacity="0.5" stroke-width="2" />
+            <rect x="43.5" y="43.5" width="233" height="293" rx="16.5" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" />
           </g>
 
           <g fill="#f8e9bb">
-            <path d="M54 132L56.6 139.4L64 142L56.6 144.6L54 152L51.4 144.6L44 142L51.4 139.4Z" opacity="0.92" />
-            <path d="M270 244L272 250L278 252L272 254L270 260L268 254L262 252L268 250Z" opacity="0.75" />
-            <path d="M57 372L58.8 377.2L64 379L58.8 380.8L57 386L55.2 380.8L50 379L55.2 377.2Z" opacity="0.62" />
-            <path d="M264 396L265.6 400.4L270 402L265.6 403.6L264 408L262.4 403.6L258 402L262.4 400.4Z" opacity="0.58" />
-            <circle cx="160" cy="22" r="4.4" />
-            <circle cx="278" cy="136" r="2.1" opacity="0.68" />
-            <circle cx="42" cy="288" r="2" opacity="0.6" />
+            <path d="M32 176L34.2 182.4L40 185L34.2 187.6L32 194L29.8 187.6L24 185L29.8 182.4Z" opacity="0.88" />
+            <path d="M288 176L290.2 182.4L296 185L290.2 187.6L288 194L285.8 187.6L280 185L285.8 182.4Z" opacity="0.88" />
+            <path d="M32 286L33.6 290.4L38 292L33.6 293.6L32 298L30.4 293.6L26 292L30.4 290.4Z" opacity="0.7" />
+            <path d="M288 286L289.6 290.4L294 292L289.6 293.6L288 298L286.4 293.6L282 292L286.4 290.4Z" opacity="0.7" />
+            <circle cx="160" cy="32" r="3" opacity="0.85" />
+            <circle cx="160" cy="348" r="3" opacity="0.85" />
           </g>
         </svg>
       </div>
