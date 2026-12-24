@@ -12,6 +12,7 @@
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --gl-contrast: 1.15;
   --gl-saturate: 1.04;
+  --frame-t: clamp(22px, 6.2vw, 32px);
 }
 
 *,
@@ -122,20 +123,64 @@ button:focus-visible {
   pointer-events: none;
 }
 
-.frame-plane {
+.screen-frame {
   position: absolute;
   inset: 0;
-  z-index: 4;
-  display: grid;
-  place-items: center;
+  z-index: 11;
   pointer-events: none;
+  border: var(--frame-t) solid transparent;
+  border-image: linear-gradient(
+      135deg,
+      #f8e8b6 0%,
+      #b9d6e8 18%,
+      #fff7dd 45%,
+      #7ea6be 70%,
+      #e5cd8d 100%
+    )
+    1;
+  filter: drop-shadow(0 0 18px rgba(0, 5, 10, 0.55));
 }
 
-.window-frame {
-  width: min(82vw, 340px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 28px 36px rgba(0, 5, 10, 0.55));
+.screen-frame__inner {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 0 22px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(3, 11, 19, 0.45);
+}
+
+.screen-frame__star {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  fill: #f8e9bb;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px rgba(248, 233, 187, 0.35));
+}
+
+.sf-tl {
+  top: calc(var(--frame-t) * -0.5);
+  left: calc(var(--frame-t) * -0.5);
+  transform: translate(-50%, -50%);
+}
+
+.sf-tr {
+  top: calc(var(--frame-t) * -0.5);
+  right: calc(var(--frame-t) * -0.5);
+  transform: translate(50%, -50%);
+}
+
+.sf-bl {
+  bottom: calc(var(--frame-t) * -0.5);
+  left: calc(var(--frame-t) * -0.5);
+  transform: translate(-50%, 50%);
+}
+
+.sf-br {
+  bottom: calc(var(--frame-t) * -0.5);
+  right: calc(var(--frame-t) * -0.5);
+  transform: translate(50%, 50%);
 }
 
 .gl {
@@ -166,7 +211,7 @@ button:focus-visible {
 
 .topbar {
   position: absolute;
-  z-index: 5;
+  z-index: 12;
   top: 0;
   left: 0;
   right: 0;
@@ -174,7 +219,7 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   min-height: 56px;
-  padding: calc(14px + env(safe-area-inset-top)) 20px 0;
+  padding: calc(var(--frame-t) + 10px + env(safe-area-inset-top)) calc(var(--frame-t) + 12px) 0;
   pointer-events: none;
   opacity: 0;
   transform: translateY(-6px);
@@ -188,8 +233,8 @@ button:focus-visible {
 
 .brand {
   position: absolute;
-  left: 20px;
-  top: calc(15px + env(safe-area-inset-top));
+  left: calc(var(--frame-t) + 12px);
+  top: calc(var(--frame-t) + 11px + env(safe-area-inset-top));
   display: grid;
   place-items: center;
   width: 34px;
@@ -214,8 +259,8 @@ button:focus-visible {
 
 .reset-btn {
   position: absolute;
-  right: 16px;
-  top: calc(15px + env(safe-area-inset-top));
+  right: calc(var(--frame-t) + 12px);
+  top: calc(var(--frame-t) + 11px + env(safe-area-inset-top));
   min-height: 34px;
   padding: 0 13px;
   border: 1px solid var(--line);
@@ -242,15 +287,15 @@ button:focus-visible {
 
 .bottombar {
   position: absolute;
-  z-index: 5;
+  z-index: 12;
   left: 0;
   right: 0;
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  bottom: calc(var(--frame-t) + 14px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 0 22px;
+  padding: 0 calc(var(--frame-t) + 16px);
   pointer-events: none;
   opacity: 0;
   transform: translateY(8px);
@@ -310,7 +355,8 @@ button:focus-visible {
   display: grid;
   place-items: center;
   overflow-y: auto;
-  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  padding: calc(var(--frame-t) + 16px + env(safe-area-inset-top)) calc(var(--frame-t) + 10px)
+    calc(var(--frame-t) + 16px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(3, 8, 14, 0.58), rgba(3, 8, 14, 0.76));
   backdrop-filter: blur(11px) saturate(1.05);
   -webkit-backdrop-filter: blur(11px) saturate(1.05);
@@ -478,10 +524,10 @@ button:focus-visible {
 
 .toast {
   position: absolute;
-  z-index: 12;
+  z-index: 13;
   left: 50%;
-  bottom: calc(102px + env(safe-area-inset-bottom));
-  max-width: min(340px, calc(100vw - 40px));
+  bottom: calc(var(--frame-t) + 96px + env(safe-area-inset-bottom));
+  max-width: min(340px, calc(100vw - var(--frame-t) * 2 - 24px));
   padding: 10px 16px;
   border: 1px solid rgba(185, 222, 239, 0.2);
   border-radius: 999px;
@@ -530,9 +576,6 @@ button:focus-visible {
     padding: 28px 20px 22px;
   }
 
-  .window-frame {
-    width: min(84vw, 300px);
-  }
 }
 
 @media (max-height: 700px) {
@@ -555,11 +598,6 @@ button:focus-visible {
   }
 }
 
-@media (min-width: 800px) {
-  .window-frame {
-    width: min(44vh, 350px);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,

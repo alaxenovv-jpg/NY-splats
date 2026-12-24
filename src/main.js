@@ -162,7 +162,7 @@ async function boot(ornamentData) {
   function updateCameraDistance() {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const targetDiameter = Math.min(width * 0.9, height * 0.56);
+    const targetDiameter = Math.min(width * 0.96, height * 0.56);
     const tanHalfFov = Math.tan((CAMERA_FOV * DEG) / 2);
     cameraDistance = (radius * height) / (Math.max(1, targetDiameter) * tanHalfFov);
     camera.near = Math.max(0.05, cameraDistance * 0.02);
