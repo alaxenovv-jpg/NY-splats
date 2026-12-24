@@ -15,8 +15,6 @@ const POINTER_HINT = 'Вращайте шарик пальцем или мышь
 const stage = document.getElementById('stage');
 const snowCanvas = document.getElementById('snow');
 const glCanvas = document.getElementById('gl');
-const frameElement = document.querySelector('.window-frame');
-const backdropElement = document.querySelector('.backdrop');
 
 const gate = document.getElementById('gate');
 const gateKicker = document.getElementById('gateKicker');
@@ -180,7 +178,6 @@ async function boot(ornamentData) {
     camera.aspect = width / height;
     updateCameraDistance();
     updateCamera();
-    applyParallax();
   }
 
   function updateCamera() {
@@ -195,21 +192,6 @@ async function boot(ornamentData) {
     );
     camera.up.set(0, 1, 0);
     camera.lookAt(target);
-  }
-
-  function applyParallax() {
-    const yaw = controller.yawDegrees;
-    const pitch = controller.pitchDegrees;
-    const roll = controller.rollDegrees;
-
-    frameElement.style.transform = [
-      `translate3d(${(-yaw * 0.42).toFixed(2)}px, ${(pitch * 0.42).toFixed(2)}px, 0)`,
-      `rotateY(${(yaw * 0.26).toFixed(3)}deg)`,
-      `rotateX(${(-pitch * 0.26).toFixed(3)}deg)`,
-      `rotateZ(${(-roll * 0.35).toFixed(3)}deg)`,
-    ].join(' ');
-
-    backdropElement.style.transform = `translate3d(${(-yaw * 0.14).toFixed(2)}px, ${(pitch * 0.14).toFixed(2)}px, 0) scale(1.02)`;
   }
 
   let started = false;
@@ -277,14 +259,12 @@ async function boot(ornamentData) {
 
     controller.update(delta);
     updateCamera();
-    applyParallax();
     renderer.render(scene, camera);
   });
 
   function renderNow() {
     controller.update(1);
     updateCamera();
-    applyParallax();
     renderer.render(scene, camera);
   }
 

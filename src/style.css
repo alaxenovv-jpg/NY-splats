@@ -10,7 +10,7 @@
   --line: rgba(185, 222, 239, 0.16);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --gl-contrast: 1.07;
+  --gl-contrast: 1.15;
   --gl-saturate: 1.04;
 }
 
@@ -129,15 +129,12 @@ button:focus-visible {
   display: grid;
   place-items: center;
   pointer-events: none;
-  perspective: 1100px;
 }
 
 .window-frame {
   width: min(82vw, 340px);
   height: auto;
   overflow: visible;
-  transform-origin: 50% 50%;
-  will-change: transform;
   filter: drop-shadow(0 28px 36px rgba(0, 5, 10, 0.55));
 }
 
