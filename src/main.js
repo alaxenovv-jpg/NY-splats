@@ -109,7 +109,7 @@ async function boot(ornamentData) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, window.innerWidth / window.innerHeight, 0.1, 100);
-  const spark = new SparkRenderer({ renderer, blurAmount: 0 });
+  const spark = new SparkRenderer({ renderer });
   scene.add(spark);
 
   const model = ornamentData.model ?? { radius: 1, center: [0, 0, 0], rotation: [0, 0, 0] };

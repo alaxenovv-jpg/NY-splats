@@ -111,8 +111,8 @@ SH-гармоники не убирать (`--filter-harmonics` не испол�
   с исходными знаками, инверсия не требуется;
 - осталось проверить плавность 364k SH3 на iPhone 13 при DPR 2.
 
-Рендер: `SparkRenderer` с `blurAmount: 0` (без штатного размытия), к canvas
-применён контраст `contrast(1.15) saturate(1.04)` через CSS-переменные
+Рендер: `SparkRenderer` со штатным `blurAmount: 0.3` (мягкие гауссианы),
+к canvas применён контраст `contrast(1.15) saturate(1.04)` через CSS-переменные
 `--gl-contrast` / `--gl-saturate` в `src/style.css`.
 
 ## Деплой
