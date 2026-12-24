@@ -27,7 +27,7 @@ npm run preview -- --port 4173
 
 - Локально: `http://localhost:4173/?k=zw9FxdieGsJctFad`
 - Репозиторий: https://github.com/alaxenovv-jpg/NY-splats
-- После деплоя: `https://alaxenovv-jpg.github.io/NY-splats/?k=zw9FxdieGsJctFad`
+- Опубликовано на GitHub Pages: https://alaxenovv-jpg.github.io/NY-splats/?k=zw9FxdieGsJctFad
 
 Секретные ссылки — это обфускация, а не защита: репозиторий публичный, токены
 попадают в JS-бандл. Не кладите имена друзей в URL и в имена файлов ассетов.
@@ -113,5 +113,6 @@ SH-гармоники не убирать (`--filter-harmonics` не испол�
 
 Публичный репозиторий: https://github.com/alaxenovv-jpg/NY-splats.
 Инициализирован в папке `site/` (только сайт, без сырых `.ply` и Houdini-файлов).
-Workflow `.github/workflows/deploy.yml` уже готов: push в `main` → сборка →
-GitHub Pages (Source: GitHub Actions).
+Сайт опубликован: https://alaxenovv-jpg.github.io/NY-splats/.
+Workflow `.github/workflows/deploy.yml`: push в `main` → сборка → GitHub Pages
+(Source: GitHub Actions).
