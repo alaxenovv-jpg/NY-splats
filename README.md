@@ -98,16 +98,17 @@ SH-гармоники не убирать (`--filter-harmonics` не испол�
   отключена (заглушка).
 - Адаптив под iPhone (390×844) и десктоп; база `./` для GitHub Pages.
 
-## Что проверить на реальном iPhone
+## Проверка на реальном iPhone
 
 Локально проверено в Chrome/встроенном браузере (pointer-fallback, рендер,
-сборка, подпапка `/repo/`). На реальном устройстве ещё не проверялось:
+сборка, подпапка `/repo/`).
 
-- запрос `DeviceOrientationEvent.requestPermission()` в Safari;
-- знаки осей: наклон вправо/влево и вперёд/назад могут потребовать инверсии
-  (`deltaGamma`/`deltaBeta` в `src/orbit.js`);
-- плавность 364k SH3 на iPhone 13 при DPR 2.
-- Для проверки гироскопа нужен HTTPS (GitHub Pages подходит).
+Проверено автором на iPhone 17e в Safari по HTTPS-ссылке GitHub Pages:
+
+- запрос `DeviceOrientationEvent.requestPermission()` работает;
+- гироскоп работает: горизонтальная ось (`deltaGamma`) в порядке,
+  вертикальная была инвертирована и исправлена (`targetPitch = -deltaBeta`);
+- осталось проверить плавность 364k SH3 на iPhone 13 при DPR 2.
 
 ## Деплой
 
