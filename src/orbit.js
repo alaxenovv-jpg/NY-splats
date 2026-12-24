@@ -92,7 +92,7 @@ export class OrbitController {
     const deltaAlpha = wrapDegrees(sample.alpha - this.base.alpha);
 
     this.targetYaw = clamp(deltaGamma * DEG, -this.limit, this.limit);
-    this.targetPitch = clamp(-deltaBeta * DEG, -this.limit, this.limit);
+    this.targetPitch = clamp(deltaBeta * DEG, -this.limit, this.limit);
     this.targetRoll = clamp(deltaAlpha * DEG * 0.22, -7 * DEG, 7 * DEG);
   }
 

@@ -106,9 +106,13 @@ SH-гармоники не убирать (`--filter-harmonics` не испол�
 Проверено автором на iPhone 17e в Safari по HTTPS-ссылке GitHub Pages:
 
 - запрос `DeviceOrientationEvent.requestPermission()` работает;
-- гироскоп работает: горизонтальная ось (`deltaGamma`) в порядке,
-  вертикальная была инвертирована и исправлена (`targetPitch = -deltaBeta`);
+- гироскоп работает: обе оси (`deltaGamma` → yaw, `deltaBeta` → pitch)
+  с исходными знаками, инверсия не требуется;
 - осталось проверить плавность 364k SH3 на iPhone 13 при DPR 2.
+
+Рендер: `SparkRenderer` с `blurAmount: 0` (без штатного размытия), к canvas
+применён лёгкий контраст `contrast(1.07) saturate(1.04)` через CSS-переменные
+`--gl-contrast` / `--gl-saturate` в `src/style.css`.
 
 ## Деплой
 

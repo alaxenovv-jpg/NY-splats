@@ -10,6 +10,8 @@
   --line: rgba(185, 222, 239, 0.16);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --gl-contrast: 1.07;
+  --gl-saturate: 1.04;
 }
 
 *,
@@ -148,6 +150,7 @@ button:focus-visible {
   height: 100%;
   pointer-events: none;
   opacity: 0;
+  filter: contrast(var(--gl-contrast)) saturate(var(--gl-saturate));
   transition: opacity 0.7s ease;
 }
 
