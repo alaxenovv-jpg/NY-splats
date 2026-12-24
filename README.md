@@ -1,4 +1,4 @@
-# NY27 — прототип персональных страниц шариков
+# NY-splats — прототип персональных страниц шариков
 
 Новогодний сайт-подарок с гауссовыми сплатами. Сейчас готов прототип
 персональной страницы шарика; ёлка будет отдельным этапом.
@@ -26,7 +26,8 @@ npm run preview -- --port 4173
 Демо-токен текущего эталонного шарика: `zw9FxdieGsJctFad`.
 
 - Локально: `http://localhost:4173/?k=zw9FxdieGsJctFad`
-- После деплоя: `https://<user>.github.io/<repo>/?k=zw9FxdieGsJctFad`
+- Репозиторий: https://github.com/alaxenovv-jpg/NY-splats
+- После деплоя: `https://alaxenovv-jpg.github.io/NY-splats/?k=zw9FxdieGsJctFad`
 
 Секретные ссылки — это обфускация, а не защита: репозиторий публичный, токены
 попадают в JS-бандл. Не кладите имена друзей в URL и в имена файлов ассетов.
@@ -110,7 +111,7 @@ SH-гармоники не убирать (`--filter-harmonics` не испол�
 
 ## Деплой
 
-Репозиторий стоит инициализировать в папке `site/` (только сайт, без сырых
-`.ply` и Houdini-файлов). Workflow `.github/workflows/deploy.yml` уже готов:
-push в `main` → сборка → GitHub Pages (Source: GitHub Actions). В настройках
-репозитория: Settings → Pages → Source → GitHub Actions.
+Публичный репозиторий: https://github.com/alaxenovv-jpg/NY-splats.
+Инициализирован в папке `site/` (только сайт, без сырых `.ply` и Houdini-файлов).
+Workflow `.github/workflows/deploy.yml` уже готов: push в `main` → сборка →
+GitHub Pages (Source: GitHub Actions).
