@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050b14" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Новогодний шарик в окошке — подарок с гауссовыми сплатами." />
+    <title>Новогодний шарик</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="stage" id="stage" data-mode="loading">
+      <div class="backdrop" aria-hidden="true">
+        <div class="aurora aurora--one"></div>
+        <div class="aurora aurora--two"></div>
+        <div class="stars"></div>
+      </div>
+
+      <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+      <div class="frame-plane" id="framePlane" aria-hidden="true">
+        <svg class="window-frame" viewBox="0 0 320 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="frameMetal" x1="16" y1="24" x2="306" y2="490" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#f8e8b6" />
+              <stop offset="0.22" stop-color="#b9d6e8" />
+              <stop offset="0.48" stop-color="#fff7dd" />
+              <stop offset="0.71" stop-color="#7ea6be" />
+              <stop offset="1" stop-color="#e5cd8d" />
+            </linearGradient>
+            <linearGradient id="glassFill" x1="160" y1="22" x2="160" y2="496" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#173a55" stop-opacity="0.9" />
+              <stop offset="0.5" stop-color="#0a2034" stop-opacity="0.93" />
+              <stop offset="1" stop-color="#05121e" stop-opacity="0.96" />
+            </linearGradient>
+            <radialGradient id="glassGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(160 190) rotate(90) scale(210 150)">
+              <stop offset="0" stop-color="#b9ecff" stop-opacity="0.22" />
+              <stop offset="1" stop-color="#b9ecff" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="sill" x1="2" y1="497" x2="318" y2="497" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#6e92aa" />
+              <stop offset="0.5" stop-color="#f4e4b3" />
+              <stop offset="1" stop-color="#6e92aa" />
+            </linearGradient>
+            <filter id="frameShadow" x="-20%" y="-20%" width="140%" height="150%">
+              <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#00070d" flood-opacity="0.75" />
+            </filter>
+          </defs>
+
+          <g filter="url(#frameShadow)">
+            <path
+              d="M14 478V180C14 82 76 22 160 22C244 22 306 82 306 180V478C306 488 298 496 288 496H32C22 496 14 488 14 478Z"
+              fill="url(#glassFill)"
+            />
+            <path
+              d="M14 478V180C14 82 76 22 160 22C244 22 306 82 306 180V478C306 488 298 496 288 496H32C22 496 14 488 14 478Z"
+              fill="url(#glassGlow)"
+            />
+            <path
+              d="M14 478V180C14 82 76 22 160 22C244 22 306 82 306 180V478C306 488 298 496 288 496H32C22 496 14 488 14 478Z"
+              stroke="url(#frameMetal)"
+              stroke-width="9"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M26 470V182C26 91 83 34 160 34C237 34 294 91 294 182V470"
+              stroke="#ffffff"
+              stroke-opacity="0.24"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <rect x="2" y="494" width="316" height="8" rx="4" fill="url(#sill)" />
+          </g>
+
+          <g fill="#f8e9bb">
+            <path d="M54 132L56.6 139.4L64 142L56.6 144.6L54 152L51.4 144.6L44 142L51.4 139.4Z" opacity="0.92" />
+            <path d="M270 244L272 250L278 252L272 254L270 260L268 254L262 252L268 250Z" opacity="0.75" />
+            <path d="M57 372L58.8 377.2L64 379L58.8 380.8L57 386L55.2 380.8L50 379L55.2 377.2Z" opacity="0.62" />
+            <path d="M264 396L265.6 400.4L270 402L265.6 403.6L264 408L262.4 403.6L258 402L262.4 400.4Z" opacity="0.58" />
+            <circle cx="160" cy="22" r="4.4" />
+            <circle cx="278" cy="136" r="2.1" opacity="0.68" />
+            <circle cx="42" cy="288" r="2" opacity="0.6" />
+          </g>
+        </svg>
+      </div>
+
+      <canvas class="gl" id="gl" aria-label="Трёхмерный новогодний шарик"></canvas>
+
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <span class="brand" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <p class="topbar-title" id="ornamentTitle">Новогодний шарик</p>
+        <button class="reset-btn" id="resetBtn" type="button" hidden>Сбросить</button>
+      </header>
+
+      <footer class="bottombar">
+        <p class="hint" id="hint" aria-live="polite"></p>
+        <button class="tree-link" id="treeLink" type="button" disabled aria-disabled="true">
+          <span>К ёлке</span>
+          <small>скоро</small>
+        </button>
+      </footer>
+
+      <section class="gate" id="gate" aria-labelledby="gateTitle">
+        <div class="gate-card">
+          <p class="gate-kicker" id="gateKicker">Новый год</p>
+          <h1 class="gate-title" id="gateTitle">Новогодний шарик</h1>
+          <p class="gate-text" id="gateText">
+            Наведите телефон, как будто смотрите в окошко. Держите его на расстоянии вытянутой руки и слегка наклоняйте.
+          </p>
+          <button class="start-btn" id="startBtn" type="button" disabled>
+            <span id="startLabel">Подготовка…</span>
+          </button>
+          <p class="gate-status" id="gateStatus" role="status" aria-live="polite">Загрузка шарика…</p>
+        </div>
+      </section>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
