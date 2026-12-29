@@ -156,13 +156,13 @@ function createPolaroidFrame() {
   });
   geometry.translate(0, 0, -FRAME_DEPTH / 2);
 
-  const material = new THREE.MeshStandardMaterial({
-    color: 0xede3cf,
-    roughness: 0.9,
-    metalness: 0,
+  const material = new THREE.MeshLambertMaterial({
+    color: 0xf0e8d8,
+    emissive: 0x000000,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'polaroid-frame';
+  mesh.userData.material = material;
   return mesh;
 }
 
@@ -314,8 +314,8 @@ async function boot(ornamentData) {
   const spark = new SparkRenderer({ renderer, accumExtSplats: hdrActive, clipXY: 1.8 });
   scene.add(spark);
 
-  scene.add(new THREE.HemisphereLight(0xf6efe0, 0x4a4034, 4.2));
-  const keyLight = new THREE.DirectionalLight(0xfff3dd, 5.5);
+  scene.add(new THREE.HemisphereLight(0xfaf3e3, 0xa3937c, 2.9));
+  const keyLight = new THREE.DirectionalLight(0xfff7ea, 0.9);
   keyLight.position.set(-0.35, 0.6, 1.2);
   scene.add(keyLight);
 
