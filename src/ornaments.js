@@ -9,7 +9,7 @@ const ORNAMENTS = new Map([
       author: '',
       greeting: '',
       file: './assets/ornaments/demo.sog',
-      bytes: 2983918,
+      bytes: 2982707,
       model: {
         radius: 1,
         center: [0, 0, 0],

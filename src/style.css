@@ -200,6 +200,11 @@ button:focus-visible {
   opacity: 1;
 }
 
+.stage[data-hdr="true"] .gl {
+  filter: none;
+  dynamic-range-limit: no-limit;
+}
+
 .vignette {
   position: absolute;
   inset: 0;

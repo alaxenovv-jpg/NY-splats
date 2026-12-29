@@ -4,6 +4,7 @@ import './style.css';
 import { resolveOrnament } from './ornaments.js';
 import { OrbitController } from './orbit.js';
 import { mountSnow } from './snow.js';
+import { createHdrPacker, createHdrPresenter, parseHdrParams } from './hdr.js';
 
 const DEG = Math.PI / 180;
 const ORBIT_LIMIT_DEG = 35;
@@ -14,7 +15,7 @@ const POINTER_HINT = 'Вращайте шарик пальцем или мышь
 
 const stage = document.getElementById('stage');
 const snowCanvas = document.getElementById('snow');
-const glCanvas = document.getElementById('gl');
+let glCanvas = document.getElementById('gl');
 
 const gate = document.getElementById('gate');
 const gateKicker = document.getElementById('gateKicker');
@@ -85,31 +86,146 @@ async function boot(ornamentData) {
     gateKicker.textContent = `Шарик от ${ornamentData.author}`;
   }
 
+  const hdrParams = parseHdrParams();
+  const rootStyles = getComputedStyle(document.documentElement);
+  const readCssNumber = (name, fallback) => {
+    const value = Number.parseFloat(rootStyles.getPropertyValue(name));
+    return Number.isFinite(value) ? value : fallback;
+  };
+  const glContrast = readCssNumber('--gl-contrast', 1.15);
+  const glSaturate = readCssNumber('--gl-saturate', 1.04);
+
+  let hdrPresenter = await createHdrPresenter(glCanvas, {
+    force: hdrParams.force,
+    exposure: hdrParams.exposure,
+    contrast: glContrast,
+    saturate: glSaturate,
+    highlightBoost: hdrParams.highlightBoost,
+  });
+
+  if (!hdrPresenter.ok && hdrPresenter.canvasTainted) {
+    const freshCanvas = glCanvas.cloneNode(false);
+    glCanvas.replaceWith(freshCanvas);
+    glCanvas = freshCanvas;
+  }
+
+  let hdrActive = hdrPresenter.ok;
+  let glSourceCanvas = hdrActive ? document.createElement('canvas') : glCanvas;
+  let hdrPacker = null;
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
-      canvas: glCanvas,
+      canvas: glSourceCanvas,
       antialias: false,
-      alpha: true,
+      alpha: !hdrActive,
       powerPreference: 'high-performance',
     });
   } catch (error) {
-    console.error(error);
-    showMissing(
-      'Вашему браузеру не удалось показать трёхмерный шарик. Откройте ссылку в Safari на iPhone.',
-      'WebGL недоступен.',
-    );
-    return;
+    if (hdrActive) {
+      console.warn('HDR offscreen WebGL init failed, falling back to SDR:', error);
+      hdrPresenter.dispose();
+      hdrPresenter = { ok: false, reason: 'offscreen-webgl-error', displaySupportsHdr: hdrPresenter.displaySupportsHdr };
+      hdrActive = false;
+      const freshCanvas = glCanvas.cloneNode(false);
+      glCanvas.replaceWith(freshCanvas);
+      glCanvas = freshCanvas;
+      glSourceCanvas = glCanvas;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas: glSourceCanvas,
+          antialias: false,
+          alpha: true,
+          powerPreference: 'high-performance',
+        });
+      } catch (fallbackError) {
+        console.error(fallbackError);
+        showMissing(
+          'Вашему браузеру не удалось показать трёхмерный шарик. Откройте ссылку в Safari на iPhone.',
+          'WebGL недоступен.',
+        );
+        return;
+      }
+    } else {
+      console.error(error);
+      showMissing(
+        'Вашему браузеру не удалось показать трёхмерный шарик. Откройте ссылку в Safari на iPhone.',
+        'WebGL недоступен.',
+      );
+      return;
+    }
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  if (hdrActive) {
+    hdrPacker = createHdrPacker(renderer);
+    if (!hdrPacker) {
+      hdrPresenter.dispose();
+      renderer.dispose();
+      hdrPresenter = { ok: false, reason: 'no-half-float-rt', displaySupportsHdr: hdrPresenter.displaySupportsHdr };
+      hdrActive = false;
+      const freshCanvas = glCanvas.cloneNode(false);
+      glCanvas.replaceWith(freshCanvas);
+      glCanvas = freshCanvas;
+      glSourceCanvas = glCanvas;
+      renderer = new THREE.WebGLRenderer({
+        canvas: glSourceCanvas,
+        antialias: false,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    }
+  }
+
+  stage.dataset.hdr = hdrActive ? 'true' : 'false';
+  const getPixelSize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    return {
+      dpr,
+      width: Math.max(1, Math.round(window.innerWidth * dpr)),
+      height: Math.max(1, Math.round(window.innerHeight * dpr)),
+    };
+  };
+
+  if (hdrActive) {
+    renderer.setPixelRatio(1);
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    const { width, height } = getPixelSize();
+    const okPack = hdrPacker.resize(width, height);
+    const okPresent = hdrPresenter.resize(width, height);
+    if (okPack && okPresent) {
+      renderer.setSize(width, height * 2, false);
+    } else {
+      hdrPacker.dispose();
+      hdrPresenter.dispose();
+      renderer.dispose();
+      hdrPacker = null;
+      hdrPresenter = { ok: false, reason: 'texture-size-exceeded', displaySupportsHdr: hdrPresenter.displaySupportsHdr };
+      hdrActive = false;
+      stage.dataset.hdr = 'false';
+      const freshCanvas = glCanvas.cloneNode(false);
+      glCanvas.replaceWith(freshCanvas);
+      glCanvas = freshCanvas;
+      glSourceCanvas = glCanvas;
+      renderer = new THREE.WebGLRenderer({
+        canvas: glSourceCanvas,
+        antialias: false,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+  } else {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+  }
   renderer.setClearColor(0x000000, 0);
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, window.innerWidth / window.innerHeight, 0.1, 100);
-  const spark = new SparkRenderer({ renderer });
+  const spark = new SparkRenderer({ renderer, accumExtSplats: hdrActive });
   scene.add(spark);
 
   const model = ornamentData.model ?? { radius: 1, center: [0, 0, 0], rotation: [0, 0, 0] };
@@ -173,8 +289,17 @@ async function boot(ornamentData) {
   function onResize() {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height, false);
+    if (hdrActive && hdrPacker && hdrPresenter.ok) {
+      const px = getPixelSize();
+      const okPack = hdrPacker.resize(px.width, px.height);
+      const okPresent = hdrPresenter.resize(px.width, px.height);
+      if (okPack && okPresent) {
+        renderer.setSize(px.width, px.height * 2, false);
+      }
+    } else {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+    }
     camera.aspect = width / height;
     updateCameraDistance();
     updateCamera();
@@ -252,6 +377,15 @@ async function boot(ornamentData) {
 
   onResize();
 
+  function drawFrame() {
+    if (hdrActive && hdrPacker && hdrPresenter.ok) {
+      hdrPacker.renderAndPack(scene, camera);
+      hdrPresenter.present(glSourceCanvas);
+    } else {
+      renderer.render(scene, camera);
+    }
+  }
+
   let lastTime = performance.now();
   renderer.setAnimationLoop((time) => {
     const delta = (time - lastTime) / 1000;
@@ -259,20 +393,31 @@ async function boot(ornamentData) {
 
     controller.update(delta);
     updateCamera();
-    renderer.render(scene, camera);
+    drawFrame();
   });
 
   function renderNow() {
     controller.update(1);
     updateCamera();
-    renderer.render(scene, camera);
+    drawFrame();
   }
 
   window.__NY27__ = {
     controller,
     camera,
     mesh,
+    spark,
     target,
+    hdr: {
+      get active() {
+        return hdrActive;
+      },
+      reason: hdrPresenter.reason,
+      displaySupportsHdr: hdrPresenter.displaySupportsHdr,
+      getTuning: () => (hdrPresenter.ok ? hdrPresenter.getTuning() : null),
+      setTuning: (values) => (hdrPresenter.ok ? hdrPresenter.setTuning(values) : undefined),
+      readStats: () => (hdrPacker ? hdrPacker.readStats() : null),
+    },
     get cameraDistance() {
       return cameraDistance;
     },
