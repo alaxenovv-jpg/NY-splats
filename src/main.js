@@ -115,33 +115,43 @@ function applyOffAxisCamera(camera, screenW, screenH, ex, ey, ez) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
+function addRoundedRect(path, left, bottom, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  const right = left + width;
+  const top = bottom + height;
+  path.moveTo(left + r, bottom);
+  path.lineTo(right - r, bottom);
+  path.absarc(right - r, bottom + r, r, -Math.PI / 2, 0, false);
+  path.lineTo(right, top - r);
+  path.absarc(right - r, top - r, r, 0, Math.PI / 2, false);
+  path.lineTo(left + r, top);
+  path.absarc(left + r, top - r, r, Math.PI / 2, Math.PI, false);
+  path.lineTo(left, bottom + r);
+  path.absarc(left + r, bottom + r, r, Math.PI, Math.PI * 1.5, false);
+  path.closePath();
+  return path;
+}
+
 function createPolaroidFrame() {
+  const outerRadius = FRAME_W * 0.2;
+  const innerRadius = Math.max(0.002, outerRadius - (FRAME_W - WINDOW_W) / 2);
+
   const outer = new THREE.Shape();
   const left = -FRAME_W / 2;
-  const right = FRAME_W / 2;
-  const top = FRAME_CENTER_Y + FRAME_H / 2;
   const bottom = FRAME_CENTER_Y - FRAME_H / 2;
-  outer.moveTo(left, bottom);
-  outer.lineTo(right, bottom);
-  outer.lineTo(right, top);
-  outer.lineTo(left, top);
-  outer.closePath();
+  addRoundedRect(outer, left, bottom, FRAME_W, FRAME_H, outerRadius);
 
-  const holeTop = top - FRAME_TOP_MARGIN;
-  const holeBottom = holeTop - WINDOW_H;
+  const holeLeft = -WINDOW_W / 2;
+  const holeBottom = FRAME_CENTER_Y + FRAME_H / 2 - FRAME_TOP_MARGIN - WINDOW_H;
   const hole = new THREE.Path();
-  hole.moveTo(-WINDOW_W / 2, holeBottom);
-  hole.lineTo(WINDOW_W / 2, holeBottom);
-  hole.lineTo(WINDOW_W / 2, holeTop);
-  hole.lineTo(-WINDOW_W / 2, holeTop);
-  hole.closePath();
+  addRoundedRect(hole, holeLeft, holeBottom, WINDOW_W, WINDOW_H, innerRadius);
   outer.holes.push(hole);
 
   const geometry = new THREE.ExtrudeGeometry(outer, {
     depth: FRAME_DEPTH,
     bevelEnabled: false,
     steps: 1,
-    curveSegments: 1,
+    curveSegments: 12,
   });
   geometry.translate(0, 0, -FRAME_DEPTH / 2);
 

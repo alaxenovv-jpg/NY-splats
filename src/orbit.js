@@ -328,7 +328,8 @@ export class OrbitController {
     const pitch = this._pitch;
     const cosPitch = Math.cos(pitch);
     const sinYaw = Math.sin(yaw);
-    const xScale = Math.sqrt(1 - this.horizontalSquash * sinYaw * sinYaw);
+    const squash = this.mode === 'gyro' ? this.horizontalSquash : 0;
+    const xScale = Math.sqrt(1 - squash * sinYaw * sinYaw);
 
     this.eye.set(
       -Math.sin(yaw) * cosPitch * this.viewDistance * xScale,
