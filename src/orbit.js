@@ -1,27 +1,87 @@
+import * as THREE from 'three';
+
 const DEG = Math.PI / 180;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-const wrapDegrees = (value) => {
-  let result = value;
-  while (result > 180) result -= 360;
-  while (result < -180) result += 360;
-  return result;
+export const PARALLAX = {
+  VIEW_DISTANCE: 0.84853,
+  MAX_ANGLE_DEG: 35,
+  PARALLAX_GAIN: 1.0,
+  INVERT_YAW: false,
+  INVERT_PITCH: false,
+  USE_QUAT_GYRO: true,
 };
 
+const _euler = new THREE.Euler();
+const _qScreen = new THREE.Quaternion();
+const _qCameraFix = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+const _zee = new THREE.Vector3(0, 0, 1);
+const _identity = new THREE.Quaternion();
+const _qFull = new THREE.Quaternion();
+const _qClamped = new THREE.Quaternion();
+
+function screenOrientationRad() {
+  const angle =
+    (typeof window !== 'undefined' && window.screen?.orientation?.angle) ??
+    (typeof window !== 'undefined' ? window.orientation : 0) ??
+    0;
+  return angle * DEG;
+}
+
+function deviceQuaternion(alphaDeg, betaDeg, gammaDeg, out, orientRad) {
+  _euler.set(betaDeg * DEG, alphaDeg * DEG, -gammaDeg * DEG, 'YXZ');
+  out.setFromEuler(_euler);
+  out.multiply(_qCameraFix);
+  _qScreen.setFromAxisAngle(_zee, -orientRad);
+  out.multiply(_qScreen);
+  return out;
+}
+
+function limitTowardEye(dir, maxAngleRad, gain, out) {
+  const angle = Math.acos(clamp(dir.z, -1, 1));
+  if (angle < 1e-6) {
+    out.set(0, 0, 1);
+    return out;
+  }
+  const capped = Math.min(angle, maxAngleRad) * gain;
+  const factor = clamp(capped / angle, 0, 1);
+  _qFull.setFromUnitVectors(_zee, dir);
+  _qClamped.copy(_identity).slerp(_qFull, factor);
+  out.copy(_zee).applyQuaternion(_qClamped);
+  return out;
+}
+
+function dirFromYawPitch(yawRad, pitchRad, out) {
+  const cosPitch = Math.cos(pitchRad);
+  out.set(-Math.sin(yawRad) * cosPitch, Math.sin(pitchRad), Math.cos(yawRad) * cosPitch);
+  return out;
+}
+
 export class OrbitController {
-  constructor({ limitDeg = 35, onModeChange = () => {} } = {}) {
+  constructor({ limitDeg = PARALLAX.MAX_ANGLE_DEG, onModeChange = () => {} } = {}) {
     this.limit = limitDeg * DEG;
+    this.viewDistance = PARALLAX.VIEW_DISTANCE;
+    this.parallaxGain = PARALLAX.PARALLAX_GAIN;
+    this.invertYaw = PARALLAX.INVERT_YAW;
+    this.invertPitch = PARALLAX.INVERT_PITCH;
+    this.useQuatGyro = PARALLAX.USE_QUAT_GYRO;
     this.onModeChange = onModeChange;
+
     this.mode = 'idle';
-    this.base = null;
-    this.lastSample = null;
     this.targetYaw = 0;
     this.targetPitch = 0;
-    this.targetRoll = 0;
-    this.yaw = 0;
-    this.pitch = 0;
-    this.roll = 0;
+
+    this._targetDir = new THREE.Vector3(0, 0, 1);
+    this._dir = new THREE.Vector3(0, 0, 1);
+    this.eye = new THREE.Vector3(0, 0, this.viewDistance);
+
+    this._qBase = null;
+    this._qCurr = new THREE.Quaternion();
+    this._eyeDirRoom = new THREE.Vector3(0, 0, 1);
+    this._baseSample = null;
+    this._lastSample = null;
+
     this._drag = null;
     this._sensorTimeout = 0;
     this._element = null;
@@ -68,6 +128,19 @@ export class OrbitController {
     return true;
   }
 
+  setAngles(yawRad, pitchRad) {
+    this.targetYaw = clamp(yawRad, -this.limit, this.limit);
+    this.targetPitch = clamp(pitchRad, -this.limit, this.limit);
+    this._updateDirFromAngles();
+  }
+
+  _updateDirFromAngles() {
+    const gain = this.parallaxGain;
+    const yaw = clamp(this.targetYaw * gain, -this.limit, this.limit);
+    const pitch = clamp(this.targetPitch * gain, -this.limit, this.limit);
+    dirFromYawPitch(yaw, pitch, this._targetDir);
+  }
+
   _handleOrientation(event) {
     if (event.beta == null || event.gamma == null) return;
 
@@ -77,23 +150,52 @@ export class OrbitController {
       gamma: event.gamma,
     };
 
-    if (!this.base) {
-      this.base = sample;
-      this.lastSample = sample;
+    if (this.useQuatGyro && event.alpha != null) {
+      const orientRad = screenOrientationRad();
+      deviceQuaternion(event.alpha, event.beta, event.gamma, this._qCurr, orientRad);
+
+      if (!this._qBase) {
+        this._qBase = this._qCurr.clone();
+        this._eyeDirRoom.set(0, 0, 1).applyQuaternion(this._qBase);
+        this._lastSample = { ...sample };
+        window.clearTimeout(this._sensorTimeout);
+        this._setMode('gyro');
+        return;
+      }
+
+      this._lastSample = { ...sample };
+
+      const local = this._eyeDirRoom
+        .clone()
+        .applyQuaternion(this._qCurr.clone().invert());
+
+      if (this.invertYaw) local.x = -local.x;
+      if (this.invertPitch) local.y = -local.y;
+
+      const len = local.length();
+      if (len < 1e-6) return;
+      local.divideScalar(len);
+
+      limitTowardEye(local, this.limit, this.parallaxGain, this._targetDir);
+      return;
+    }
+
+    if (!this._baseSample) {
+      this._baseSample = { ...sample };
+      this._lastSample = { ...sample };
       window.clearTimeout(this._sensorTimeout);
       this._setMode('gyro');
       return;
     }
 
-    this.lastSample = sample;
+    this._lastSample = { ...sample };
 
-    const deltaGamma = sample.gamma - this.base.gamma;
-    const deltaBeta = sample.beta - this.base.beta;
-    const deltaAlpha = wrapDegrees(sample.alpha - this.base.alpha);
+    let yaw = (sample.gamma - this._baseSample.gamma) * DEG;
+    let pitch = (sample.beta - this._baseSample.beta) * DEG;
+    if (this.invertYaw) yaw = -yaw;
+    if (this.invertPitch) pitch = -pitch;
 
-    this.targetYaw = clamp(deltaGamma * DEG, -this.limit, this.limit);
-    this.targetPitch = clamp(deltaBeta * DEG, -this.limit, this.limit);
-    this.targetRoll = clamp(deltaAlpha * DEG * 0.22, -7 * DEG, 7 * DEG);
+    this.setAngles(yaw, pitch);
   }
 
   _setMode(mode) {
@@ -130,8 +232,7 @@ export class OrbitController {
     const dy = event.clientY - this._drag.y;
     const scale = 0.0034;
 
-    this.targetYaw = clamp(this._drag.yaw + dx * scale, -this.limit, this.limit);
-    this.targetPitch = clamp(this._drag.pitch - dy * scale, -this.limit, this.limit);
+    this.setAngles(this._drag.yaw + dx * scale, this._drag.pitch + dy * scale);
   }
 
   _handlePointerUp(event) {
@@ -149,33 +250,39 @@ export class OrbitController {
   }
 
   reset() {
-    if (this.mode === 'gyro' && this.lastSample) {
-      this.base = { ...this.lastSample };
+    if (this.mode === 'gyro') {
+      if (this._qBase) {
+        this._qBase = this._qCurr.clone();
+        this._eyeDirRoom.set(0, 0, 1).applyQuaternion(this._qBase);
+      }
+      if (this._lastSample) {
+        this._baseSample = { ...this._lastSample };
+      }
     }
     this.targetYaw = 0;
     this.targetPitch = 0;
-    this.targetRoll = 0;
+    this._targetDir.set(0, 0, 1);
+  }
+
+  snap() {
+    this._dir.copy(this._targetDir);
+    this.eye.set(this._dir.x, this._dir.y, this._dir.z).multiplyScalar(this.viewDistance);
   }
 
   update(deltaSeconds) {
     const dt = Math.min(deltaSeconds, 0.05);
     const smoothing = 1 - Math.exp(-dt * 10);
 
-    this.yaw += (this.targetYaw - this.yaw) * smoothing;
-    this.pitch += (this.targetPitch - this.pitch) * smoothing;
-    this.roll += (this.targetRoll - this.roll) * smoothing;
+    this._dir.lerp(this._targetDir, smoothing).normalize();
+    this.eye.set(this._dir.x, this._dir.y, this._dir.z).multiplyScalar(this.viewDistance);
   }
 
   get yawDegrees() {
-    return this.yaw / DEG;
+    return Math.atan2(-this._dir.x, this._dir.z) / DEG;
   }
 
   get pitchDegrees() {
-    return this.pitch / DEG;
-  }
-
-  get rollDegrees() {
-    return this.roll / DEG;
+    return Math.asin(clamp(this._dir.y, -1, 1)) / DEG;
   }
 
   getState() {
@@ -183,7 +290,7 @@ export class OrbitController {
       mode: this.mode,
       yaw: this.yawDegrees,
       pitch: this.pitchDegrees,
-      roll: this.rollDegrees,
+      eye: { x: this.eye.x, y: this.eye.y, z: this.eye.z },
     };
   }
 }

@@ -7,11 +7,25 @@ import { mountSnow } from './snow.js';
 import { createHdrPacker, createHdrPresenter, parseHdrParams } from './hdr.js';
 
 const DEG = Math.PI / 180;
-const ORBIT_LIMIT_DEG = 35;
-const DEFAULT_YAW_DEG = 45;
-const CAMERA_FOV = 36;
 const GYRO_HINT = 'Держите телефон на расстоянии вытянутой руки и слегка наклоняйте его.';
 const POINTER_HINT = 'Вращайте шарик пальцем или мышью.';
+
+const FRAME_W = 0.0912;
+const FRAME_H = 0.14854;
+const WINDOW_W = 0.0816;
+const WINDOW_H = 0.10843;
+const FRAME_TOP_MARGIN = 0.00537;
+const FRAME_BOTTOM_MARGIN = 0.03474;
+const FRAME_DEPTH = 0.00143;
+const FRAME_CENTER_Y = -0.00638;
+const WINDOW_CENTER_Y = FRAME_CENTER_Y + (FRAME_BOTTOM_MARGIN - FRAME_TOP_MARGIN) / 2;
+const BASE_MARGIN = 1.08;
+const NEAR = 0.02;
+const FAR = 5.0;
+const SPLAT_RADIUS_UNITS = 1.0047;
+const SPLAT_SCALE = 0.0375 / SPLAT_RADIUS_UNITS;
+
+const Q_EMPTY = [0.11035249, -0.37994376, 0.04570950, 0.91726536];
 
 const stage = document.getElementById('stage');
 const snowCanvas = document.getElementById('snow');
@@ -28,7 +42,6 @@ const ornamentTitle = document.getElementById('ornamentTitle');
 const resetBtn = document.getElementById('resetBtn');
 const hint = document.getElementById('hint');
 const toast = document.getElementById('toast');
-const treeLink = document.getElementById('treeLink');
 
 mountSnow(snowCanvas);
 
@@ -59,7 +72,6 @@ function showMissing(message, status) {
   ornamentTitle.textContent = 'Шарик не найден';
   document.title = 'Ссылка не найдена';
   resetBtn.hidden = true;
-  treeLink.disabled = true;
 }
 
 if (!ornament) {
@@ -75,6 +87,71 @@ if (!ornament) {
       'Ошибка загрузки. Попробуйте ещё раз.',
     );
   });
+}
+
+function computeScreenRect(viewportWidth, viewportHeight) {
+  const vpAspect = viewportWidth / Math.max(1, viewportHeight);
+  const frameAspect = FRAME_W / FRAME_H;
+  if (vpAspect < frameAspect) {
+    const w = FRAME_W * BASE_MARGIN;
+    return { w, h: w / vpAspect };
+  }
+  const h = FRAME_H * BASE_MARGIN;
+  return { w: h * vpAspect, h };
+}
+
+function applyOffAxisCamera(camera, screenW, screenH, ex, ey, ez) {
+  const safeEz = Math.max(0.2, ez);
+  const k = NEAR / safeEz;
+  const left = (-screenW * 0.5 - ex) * k;
+  const right = (screenW * 0.5 - ex) * k;
+  const bottom = (-screenH * 0.5 - ey) * k;
+  const top = (screenH * 0.5 - ey) * k;
+
+  camera.position.set(ex, ey, safeEz);
+  camera.quaternion.identity();
+  camera.projectionMatrix.makePerspective(left, right, top, bottom, NEAR, FAR);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+function createPolaroidFrame() {
+  const outer = new THREE.Shape();
+  const left = -FRAME_W / 2;
+  const right = FRAME_W / 2;
+  const top = FRAME_CENTER_Y + FRAME_H / 2;
+  const bottom = FRAME_CENTER_Y - FRAME_H / 2;
+  outer.moveTo(left, bottom);
+  outer.lineTo(right, bottom);
+  outer.lineTo(right, top);
+  outer.lineTo(left, top);
+  outer.closePath();
+
+  const holeTop = top - FRAME_TOP_MARGIN;
+  const holeBottom = holeTop - WINDOW_H;
+  const hole = new THREE.Path();
+  hole.moveTo(-WINDOW_W / 2, holeBottom);
+  hole.lineTo(WINDOW_W / 2, holeBottom);
+  hole.lineTo(WINDOW_W / 2, holeTop);
+  hole.lineTo(-WINDOW_W / 2, holeTop);
+  hole.closePath();
+  outer.holes.push(hole);
+
+  const geometry = new THREE.ExtrudeGeometry(outer, {
+    depth: FRAME_DEPTH,
+    bevelEnabled: false,
+    steps: 1,
+    curveSegments: 1,
+  });
+  geometry.translate(0, 0, -FRAME_DEPTH / 2);
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xeee5d3,
+    roughness: 0.85,
+    metalness: 0,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'polaroid-frame';
+  return mesh;
 }
 
 async function boot(ornamentData) {
@@ -224,15 +301,29 @@ async function boot(ornamentData) {
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(CAMERA_FOV, window.innerWidth / window.innerHeight, 0.1, 100);
-  const spark = new SparkRenderer({ renderer, accumExtSplats: hdrActive });
+  const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, NEAR, FAR);
+  const spark = new SparkRenderer({ renderer, accumExtSplats: hdrActive, clipXY: 1.8 });
   scene.add(spark);
 
-  const model = ornamentData.model ?? { radius: 1, center: [0, 0, 0], rotation: [0, 0, 0] };
-  const radius = model.radius || 1;
-  const target = new THREE.Vector3(...(model.center || [0, 0, 0]));
+  scene.add(new THREE.HemisphereLight(0xfff8ec, 0x2a3646, 2.4));
+  const keyLight = new THREE.DirectionalLight(0xfff1d6, 2.6);
+  keyLight.position.set(-0.35, 0.6, 1.2);
+  scene.add(keyLight);
+
+  const model = ornamentData.model ?? { rotation: [0, 0, 0] };
   const rotation = (model.rotation || [0, 0, 0]).map((value) => value * DEG);
-  let cameraDistance = 7;
+
+  const qEmpty = new THREE.Quaternion(Q_EMPTY[0], Q_EMPTY[1], Q_EMPTY[2], Q_EMPTY[3]);
+  const qFlipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  const qStage = qFlipY.clone().multiply(qEmpty.clone().invert());
+
+  const stageRoot = new THREE.Group();
+  stageRoot.name = 'stageRoot';
+  stageRoot.quaternion.copy(qStage);
+  scene.add(stageRoot);
+
+  const frame = createPolaroidFrame();
+  scene.add(frame);
 
   const progressTotal = ornamentData.bytes || 0;
   let lastPercent = -1;
@@ -253,8 +344,9 @@ async function boot(ornamentData) {
     url: ornamentData.file,
     onProgress: (event) => setProgress(event.loaded, event.total),
   });
+  mesh.scale.setScalar(SPLAT_SCALE);
   mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
-  scene.add(mesh);
+  stageRoot.add(mesh);
 
   try {
     await mesh.initialized;
@@ -275,15 +367,25 @@ async function boot(ornamentData) {
   startLabel.textContent = 'Открыть шарик';
   gateStatus.textContent = 'Шарик готов';
 
-  function updateCameraDistance() {
+  let screenRect = computeScreenRect(window.innerWidth, window.innerHeight);
+
+  function applyPolaroidLayout() {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const targetDiameter = Math.min(width * 0.96, height * 0.56);
-    const tanHalfFov = Math.tan((CAMERA_FOV * DEG) / 2);
-    cameraDistance = (radius * height) / (Math.max(1, targetDiameter) * tanHalfFov);
-    camera.near = Math.max(0.05, cameraDistance * 0.02);
-    camera.far = cameraDistance * 4;
-    camera.updateProjectionMatrix();
+
+    const frameW = FRAME_W / screenRect.w * width;
+    const frameH = FRAME_H / screenRect.h * height;
+    const frameLeft = width / 2 - FRAME_W / 2 / screenRect.w * width;
+    const frameTop = height / 2 - (FRAME_CENTER_Y + FRAME_H / 2) / screenRect.h * height;
+    const captionH = FRAME_BOTTOM_MARGIN / screenRect.h * height;
+    const windowBottomPx = height / 2 - (WINDOW_CENTER_Y - WINDOW_H / 2) / screenRect.h * height;
+
+    stage.style.setProperty('--frame-left', `${frameLeft}px`);
+    stage.style.setProperty('--frame-top', `${frameTop}px`);
+    stage.style.setProperty('--frame-w', `${frameW}px`);
+    stage.style.setProperty('--frame-h', `${frameH}px`);
+    stage.style.setProperty('--caption-h', `${captionH}px`);
+    stage.style.setProperty('--toast-bottom', `${Math.max(10, height - windowBottomPx + 14)}px`);
   }
 
   function onResize() {
@@ -300,23 +402,14 @@ async function boot(ornamentData) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height, false);
     }
-    camera.aspect = width / height;
-    updateCameraDistance();
+    screenRect = computeScreenRect(width, height);
+    applyPolaroidLayout();
     updateCamera();
   }
 
   function updateCamera() {
-    const yaw = DEFAULT_YAW_DEG * DEG + controller.yaw;
-    const pitch = controller.pitch;
-    const cosPitch = Math.cos(pitch);
-
-    camera.position.set(
-      target.x + cameraDistance * Math.sin(yaw) * cosPitch,
-      target.y + cameraDistance * Math.sin(pitch),
-      target.z - cameraDistance * Math.cos(yaw) * cosPitch,
-    );
-    camera.up.set(0, 1, 0);
-    camera.lookAt(target);
+    const { x, y, z } = controller.eye;
+    applyOffAxisCamera(camera, screenRect.w, screenRect.h, x, y, z);
   }
 
   let started = false;
@@ -333,7 +426,6 @@ async function boot(ornamentData) {
   }
 
   const controller = new OrbitController({
-    limitDeg: ORBIT_LIMIT_DEG,
     onModeChange: (nextMode) => {
       const wasStarted = started;
       mode = nextMode;
@@ -397,7 +489,7 @@ async function boot(ornamentData) {
   });
 
   function renderNow() {
-    controller.update(1);
+    controller.snap();
     updateCamera();
     drawFrame();
   }
@@ -407,7 +499,9 @@ async function boot(ornamentData) {
     camera,
     mesh,
     spark,
-    target,
+    stageRoot,
+    frame,
+    target: new THREE.Vector3(0, 0, 0),
     hdr: {
       get active() {
         return hdrActive;
@@ -418,12 +512,14 @@ async function boot(ornamentData) {
       setTuning: (values) => (hdrPresenter.ok ? hdrPresenter.setTuning(values) : undefined),
       readStats: () => (hdrPacker ? hdrPacker.readStats() : null),
     },
-    get cameraDistance() {
-      return cameraDistance;
+    get screenRect() {
+      return { ...screenRect };
     },
     setView(yawDeg, pitchDeg) {
-      controller.targetYaw = THREE.MathUtils.clamp(yawDeg * DEG, -controller.limit, controller.limit);
-      controller.targetPitch = THREE.MathUtils.clamp(pitchDeg * DEG, -controller.limit, controller.limit);
+      controller.setAngles(yawDeg * DEG, pitchDeg * DEG);
+      controller.snap();
+      updateCamera();
+      drawFrame();
     },
     renderNow,
     reset() {
