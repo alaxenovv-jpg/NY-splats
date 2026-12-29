@@ -9,6 +9,8 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@fontsource/golos-text": "^6.0.0",
+    "@fontsource/literata": "^6.0.2",
     "@sparkjsdev/spark": "^2.4.0",
     "three": "^0.188.0"
   },

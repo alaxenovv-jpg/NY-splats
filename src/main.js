@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
+import '@fontsource/literata/400.css';
+import '@fontsource/literata/500.css';
+import '@fontsource/literata/400-italic.css';
+import '@fontsource/golos-text/400.css';
+import '@fontsource/golos-text/500.css';
 import './style.css';
 import { resolveOrnament } from './ornaments.js';
 import { OrbitController } from './orbit.js';
@@ -7,8 +12,6 @@ import { mountSnow } from './snow.js';
 import { createHdrPacker, createHdrPresenter, parseHdrParams } from './hdr.js';
 
 const DEG = Math.PI / 180;
-const GYRO_HINT = 'Держите телефон на расстоянии вытянутой руки и слегка наклоняйте его.';
-const POINTER_HINT = 'Вращайте шарик пальцем или мышью.';
 
 const FRAME_W = 0.0912;
 const FRAME_H = 0.14854;
@@ -33,15 +36,14 @@ const snowCanvas = document.getElementById('snow');
 let glCanvas = document.getElementById('gl');
 
 const gate = document.getElementById('gate');
-const gateKicker = document.getElementById('gateKicker');
 const gateTitle = document.getElementById('gateTitle');
 const gateText = document.getElementById('gateText');
 const startBtn = document.getElementById('startBtn');
 const startLabel = document.getElementById('startLabel');
 const gateStatus = document.getElementById('gateStatus');
 const ornamentTitle = document.getElementById('ornamentTitle');
+const ornamentCaption = document.getElementById('ornamentCaption');
 const resetBtn = document.getElementById('resetBtn');
-const hint = document.getElementById('hint');
 const toast = document.getElementById('toast');
 
 mountSnow(snowCanvas);
@@ -65,7 +67,6 @@ function hideToast() {
 
 function showMissing(message, status) {
   stage.dataset.state = 'missing';
-  gateKicker.textContent = 'Ой';
   gateTitle.textContent = 'Ссылка не найдена';
   gateText.textContent = message;
   startBtn.hidden = true;
@@ -133,7 +134,7 @@ function addRoundedRect(path, left, bottom, width, height, radius) {
 }
 
 function createPolaroidFrame() {
-  const outerRadius = FRAME_W * 0.2;
+  const outerRadius = FRAME_W * 0.07;
   const innerRadius = Math.max(0.002, outerRadius - (FRAME_W - WINDOW_W) / 2);
 
   const outer = new THREE.Shape();
@@ -156,8 +157,8 @@ function createPolaroidFrame() {
   geometry.translate(0, 0, -FRAME_DEPTH / 2);
 
   const material = new THREE.MeshStandardMaterial({
-    color: 0xeee5d3,
-    roughness: 0.85,
+    color: 0xede3cf,
+    roughness: 0.9,
     metalness: 0,
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -167,12 +168,9 @@ function createPolaroidFrame() {
 
 async function boot(ornamentData) {
   ornamentTitle.textContent = ornamentData.title;
+  ornamentCaption.textContent = ornamentData.caption || '';
   gateTitle.textContent = ornamentData.title;
   document.title = `${ornamentData.title} — Новый год`;
-
-  if (ornamentData.author) {
-    gateKicker.textContent = `Шарик от ${ornamentData.author}`;
-  }
 
   const hdrParams = parseHdrParams();
   const rootStyles = getComputedStyle(document.documentElement);
@@ -316,8 +314,8 @@ async function boot(ornamentData) {
   const spark = new SparkRenderer({ renderer, accumExtSplats: hdrActive, clipXY: 1.8 });
   scene.add(spark);
 
-  scene.add(new THREE.HemisphereLight(0xfff8ec, 0x2a3646, 2.4));
-  const keyLight = new THREE.DirectionalLight(0xfff1d6, 2.6);
+  scene.add(new THREE.HemisphereLight(0xf6efe0, 0x4a4034, 4.2));
+  const keyLight = new THREE.DirectionalLight(0xfff3dd, 5.5);
   keyLight.position.set(-0.35, 0.6, 1.2);
   scene.add(keyLight);
 
@@ -368,7 +366,6 @@ async function boot(ornamentData) {
   } catch (error) {
     console.error(error);
     stage.dataset.state = 'missing';
-    gateKicker.textContent = 'Ой';
     gateTitle.textContent = 'Шарик не загрузился';
     gateText.textContent = 'Проверьте соединение и обновите страницу. Если не поможет — откройте ссылку в Safari.';
     gateStatus.textContent = 'Не удалось загрузить файл шарика.';
@@ -432,21 +429,10 @@ async function boot(ornamentData) {
   let started = false;
   let mode = 'idle';
 
-  function updateHint() {
-    if (mode === 'gyro') {
-      hint.textContent = GYRO_HINT;
-    } else if (mode === 'pointer') {
-      hint.textContent = POINTER_HINT;
-    } else {
-      hint.textContent = 'Приготовьтесь…';
-    }
-  }
-
   const controller = new OrbitController({
     onModeChange: (nextMode) => {
       const wasStarted = started;
       mode = nextMode;
-      updateHint();
       if (wasStarted && nextMode === 'gyro') {
         resetBtn.hidden = false;
         hideToast();
@@ -473,7 +459,6 @@ async function boot(ornamentData) {
 
     resetBtn.hidden = false;
     stage.dataset.state = 'open';
-    updateHint();
   });
 
   resetBtn.addEventListener('click', () => {

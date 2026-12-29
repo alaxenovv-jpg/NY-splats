@@ -3,41 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#050b14" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#ece5d7" />
+    <meta name="color-scheme" content="light" />
     <meta name="description" content="Новогодний шарик в окошке — подарок с гауссовыми сплатами." />
     <title>Новогодний шарик</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <main class="stage" id="stage" data-mode="loading">
-      <div class="backdrop" aria-hidden="true">
-        <div class="aurora aurora--one"></div>
-        <div class="aurora aurora--two"></div>
-        <div class="stars"></div>
-      </div>
-
+      <div class="paper" aria-hidden="true"></div>
       <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+      <button class="reset-btn" id="resetBtn" type="button" hidden>Сбросить</button>
 
       <canvas class="gl" id="gl" aria-label="Трёхмерный новогодний шарик"></canvas>
 
-      <div class="vignette" aria-hidden="true"></div>
-
-      <footer class="caption" id="caption">
-        <div class="caption-row">
-          <svg class="caption-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" />
-            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
-          </svg>
-          <p class="caption-title" id="ornamentTitle">Новогодний шарик</p>
-          <button class="reset-btn" id="resetBtn" type="button" hidden>Сбросить</button>
-        </div>
-        <p class="hint" id="hint" aria-live="polite"></p>
+      <footer class="caption" id="caption" aria-hidden="true">
+        <p class="caption-title" id="ornamentTitle">Новогодний шарик</p>
+        <p class="caption-text" id="ornamentCaption"></p>
       </footer>
 
       <section class="gate" id="gate" aria-labelledby="gateTitle">
-        <div class="gate-card">
-          <p class="gate-kicker" id="gateKicker">Новый год</p>
+        <div class="gate-inner">
           <h1 class="gate-title" id="gateTitle">Новогодний шарик</h1>
           <p class="gate-text" id="gateText">
             Наведите телефон, как будто смотрите в окошко. Держите его на расстоянии вытянутой руки и слегка наклоняйте.

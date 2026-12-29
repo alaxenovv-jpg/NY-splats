@@ -16,12 +16,12 @@ export function mountSnow(canvas) {
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -12,
-      radius: 0.6 + depth * 1.8,
-      speed: 7 + depth * 20,
-      drift: (Math.random() - 0.5) * (5 + depth * 10),
+      radius: 0.5 + depth * 1.3,
+      speed: 6 + depth * 16,
+      drift: (Math.random() - 0.5) * (4 + depth * 8),
       sway: 0.4 + Math.random() * 1.2,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.18 + depth * 0.5,
+      alpha: 0.12 + depth * 0.34,
     };
   };
 
@@ -35,7 +35,7 @@ export function mountSnow(canvas) {
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = Math.min(54, Math.max(26, Math.round(width / 8)));
+    const count = Math.min(34, Math.max(16, Math.round(width / 11)));
     flakes = Array.from({ length: count }, () => createFlake(true));
   };
 
@@ -60,7 +60,7 @@ export function mountSnow(canvas) {
 
       ctx.beginPath();
       ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(225, 243, 252, ${flake.alpha})`;
+      ctx.fillStyle = `rgba(255, 252, 243, ${flake.alpha})`;
       ctx.fill();
     }
   };
