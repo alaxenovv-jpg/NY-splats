@@ -7,10 +7,14 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const PARALLAX = {
   VIEW_DISTANCE: 0.84853,
   MAX_ANGLE_DEG: 35,
-  PARALLAX_GAIN: 1.0,
+  PARALLAX_GAIN: 0.7,
   INVERT_YAW: false,
-  INVERT_PITCH: false,
+  INVERT_PITCH: true,
   USE_QUAT_GYRO: true,
+  EXTRA_ROTATE_DEG: 22,
+  HORIZONTAL_SQUASH: 0.45,
+  ROTATE_STIFFNESS: 22,
+  ROTATE_DAMPING: 0.6,
 };
 
 const _euler = new THREE.Euler();
@@ -66,6 +70,10 @@ export class OrbitController {
     this.invertYaw = PARALLAX.INVERT_YAW;
     this.invertPitch = PARALLAX.INVERT_PITCH;
     this.useQuatGyro = PARALLAX.USE_QUAT_GYRO;
+    this.extraRotate = PARALLAX.EXTRA_ROTATE_DEG * DEG;
+    this.horizontalSquash = PARALLAX.HORIZONTAL_SQUASH;
+    this.rotateStiffness = PARALLAX.ROTATE_STIFFNESS;
+    this.rotateDamping = PARALLAX.ROTATE_DAMPING;
     this.onModeChange = onModeChange;
 
     this.mode = 'idle';
@@ -73,8 +81,18 @@ export class OrbitController {
     this.targetPitch = 0;
 
     this._targetDir = new THREE.Vector3(0, 0, 1);
-    this._dir = new THREE.Vector3(0, 0, 1);
     this.eye = new THREE.Vector3(0, 0, this.viewDistance);
+
+    this._yawTarget = 0;
+    this._pitchTarget = 0;
+    this._yaw = 0;
+    this._pitch = 0;
+
+    this._rotYaw = 0;
+    this._rotPitch = 0;
+    this._rotYawVel = 0;
+    this._rotPitchVel = 0;
+    this.rotate = { yaw: 0, pitch: 0 };
 
     this._qBase = null;
     this._qCurr = new THREE.Quaternion();
@@ -131,14 +149,24 @@ export class OrbitController {
   setAngles(yawRad, pitchRad) {
     this.targetYaw = clamp(yawRad, -this.limit, this.limit);
     this.targetPitch = clamp(pitchRad, -this.limit, this.limit);
-    this._updateDirFromAngles();
-  }
-
-  _updateDirFromAngles() {
     const gain = this.parallaxGain;
     const yaw = clamp(this.targetYaw * gain, -this.limit, this.limit);
     const pitch = clamp(this.targetPitch * gain, -this.limit, this.limit);
+    this._yawTarget = yaw;
+    this._pitchTarget = pitch;
     dirFromYawPitch(yaw, pitch, this._targetDir);
+  }
+
+  _updateAnglesFromDir() {
+    const dir = this._targetDir;
+    const pitch = Math.asin(clamp(dir.y, -1, 1));
+    const yaw = Math.atan2(-dir.x, dir.z);
+    const yawClamped = clamp(yaw, -this.limit, this.limit);
+    const pitchClamped = clamp(pitch, -this.limit, this.limit);
+    this.targetYaw = yawClamped;
+    this.targetPitch = pitchClamped;
+    this._yawTarget = yawClamped;
+    this._pitchTarget = pitchClamped;
   }
 
   _handleOrientation(event) {
@@ -177,6 +205,7 @@ export class OrbitController {
       local.divideScalar(len);
 
       limitTowardEye(local, this.limit, this.parallaxGain, this._targetDir);
+      this._updateAnglesFromDir();
       return;
     }
 
@@ -261,28 +290,62 @@ export class OrbitController {
     }
     this.targetYaw = 0;
     this.targetPitch = 0;
+    this._yawTarget = 0;
+    this._pitchTarget = 0;
     this._targetDir.set(0, 0, 1);
   }
 
   snap() {
-    this._dir.copy(this._targetDir);
-    this.eye.set(this._dir.x, this._dir.y, this._dir.z).multiplyScalar(this.viewDistance);
+    this._yaw = this._yawTarget;
+    this._pitch = this._pitchTarget;
+    this._rotYaw = this._yaw;
+    this._rotPitch = this._pitch;
+    this._rotYawVel = 0;
+    this._rotPitchVel = 0;
+    this._applyState();
   }
 
   update(deltaSeconds) {
-    const dt = Math.min(deltaSeconds, 0.05);
-    const smoothing = 1 - Math.exp(-dt * 10);
+    const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
+    if (dt <= 0) return;
 
-    this._dir.lerp(this._targetDir, smoothing).normalize();
-    this.eye.set(this._dir.x, this._dir.y, this._dir.z).multiplyScalar(this.viewDistance);
+    const eyeSmoothing = 1 - Math.exp(-dt * 8);
+    this._yaw += (this._yawTarget - this._yaw) * eyeSmoothing;
+    this._pitch += (this._pitchTarget - this._pitch) * eyeSmoothing;
+
+    const k = this.rotateStiffness;
+    const c = 2 * this.rotateDamping * Math.sqrt(k);
+    this._rotYawVel += (k * (this._yaw - this._rotYaw) - c * this._rotYawVel) * dt;
+    this._rotPitchVel += (k * (this._pitch - this._rotPitch) - c * this._rotPitchVel) * dt;
+    this._rotYaw = clamp(this._rotYaw + this._rotYawVel * dt, -this.limit, this.limit);
+    this._rotPitch = clamp(this._rotPitch + this._rotPitchVel * dt, -this.limit, this.limit);
+
+    this._applyState();
+  }
+
+  _applyState() {
+    const yaw = this._yaw;
+    const pitch = this._pitch;
+    const cosPitch = Math.cos(pitch);
+    const sinYaw = Math.sin(yaw);
+    const xScale = Math.sqrt(1 - this.horizontalSquash * sinYaw * sinYaw);
+
+    this.eye.set(
+      -Math.sin(yaw) * cosPitch * this.viewDistance * xScale,
+      Math.sin(pitch) * this.viewDistance,
+      Math.cos(yaw) * cosPitch * this.viewDistance,
+    );
+
+    this.rotate.yaw = this._rotYaw * this.extraRotate;
+    this.rotate.pitch = this._rotPitch * this.extraRotate;
   }
 
   get yawDegrees() {
-    return Math.atan2(-this._dir.x, this._dir.z) / DEG;
+    return this._yaw / DEG;
   }
 
   get pitchDegrees() {
-    return Math.asin(clamp(this._dir.y, -1, 1)) / DEG;
+    return this._pitch / DEG;
   }
 
   getState() {
@@ -291,6 +354,7 @@ export class OrbitController {
       yaw: this.yawDegrees,
       pitch: this.pitchDegrees,
       eye: { x: this.eye.x, y: this.eye.y, z: this.eye.z },
+      rotate: { ...this.rotate },
     };
   }
 }

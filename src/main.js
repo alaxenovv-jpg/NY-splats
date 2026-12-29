@@ -322,6 +322,10 @@ async function boot(ornamentData) {
   stageRoot.quaternion.copy(qStage);
   scene.add(stageRoot);
 
+  const ballPivot = new THREE.Group();
+  ballPivot.name = 'ballPivot';
+  stageRoot.add(ballPivot);
+
   const frame = createPolaroidFrame();
   scene.add(frame);
 
@@ -346,7 +350,7 @@ async function boot(ornamentData) {
   });
   mesh.scale.setScalar(SPLAT_SCALE);
   mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
-  stageRoot.add(mesh);
+  ballPivot.add(mesh);
 
   try {
     await mesh.initialized;
@@ -410,6 +414,8 @@ async function boot(ornamentData) {
   function updateCamera() {
     const { x, y, z } = controller.eye;
     applyOffAxisCamera(camera, screenRect.w, screenRect.h, x, y, z);
+    const { yaw, pitch } = controller.rotate;
+    ballPivot.rotation.set(pitch, yaw, 0);
   }
 
   let started = false;
@@ -500,6 +506,7 @@ async function boot(ornamentData) {
     mesh,
     spark,
     stageRoot,
+    ballPivot,
     frame,
     target: new THREE.Vector3(0, 0, 0),
     hdr: {
