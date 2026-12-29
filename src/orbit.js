@@ -7,7 +7,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const PARALLAX = {
   VIEW_DISTANCE: 0.84853,
   MAX_ANGLE_DEG: 35,
-  PARALLAX_GAIN: 0.85,
+  PARALLAX_GAIN: 0.5,
   INVERT_YAW: false,
   INVERT_PITCH: true,
   USE_QUAT_GYRO: false,
