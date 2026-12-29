@@ -157,7 +157,7 @@ function createPolaroidFrame() {
   geometry.translate(0, 0, -FRAME_DEPTH / 2);
 
   const material = new THREE.MeshLambertMaterial({
-    color: 0xf0e8d8,
+    color: 0xf4efe4,
     emissive: 0x000000,
   });
   const mesh = new THREE.Mesh(geometry, material);
