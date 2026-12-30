@@ -25,6 +25,7 @@ const WINDOW_CENTER_Y = FRAME_CENTER_Y + (FRAME_BOTTOM_MARGIN - FRAME_TOP_MARGIN
 const BASE_MARGIN = 1.08;
 const NEAR = 0.02;
 const FAR = 5.0;
+const FRAME_ROTATE_GAIN = 0.3;
 const SPLAT_RADIUS_UNITS = 1.0047;
 const BALL_FILL = 1.05;
 const SPLAT_SCALE = (0.0375 * BALL_FILL) / SPLAT_RADIUS_UNITS;
@@ -424,6 +425,7 @@ async function boot(ornamentData) {
     applyOffAxisCamera(camera, screenRect.w, screenRect.h, x, y, z);
     const { yaw, pitch } = controller.rotate;
     ballPivot.rotation.set(pitch, yaw, 0);
+    frame.rotation.set(pitch * FRAME_ROTATE_GAIN, yaw * FRAME_ROTATE_GAIN, 0);
   }
 
   let started = false;
