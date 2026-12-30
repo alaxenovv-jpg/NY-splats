@@ -16,12 +16,18 @@
 
       <button class="reset-btn" id="resetBtn" type="button" hidden>Сбросить</button>
 
-      <canvas class="gl" id="gl" aria-label="Трёхмерный новогодний шарик"></canvas>
+      <button class="nav-btn nav-btn--prev" id="prevBtn" type="button" aria-label="Предыдущий шарик" hidden>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14.5 6 8.5 12l6 6" />
+        </svg>
+      </button>
+      <button class="nav-btn nav-btn--next" id="nextBtn" type="button" aria-label="Следующий шарик" hidden>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.5 6l6 6-6 6" />
+        </svg>
+      </button>
 
-      <footer class="caption" id="caption" aria-hidden="true">
-        <p class="caption-title" id="ornamentTitle">Новогодний шарик</p>
-        <p class="caption-text" id="ornamentCaption"></p>
-      </footer>
+      <canvas class="gl" id="gl" aria-label="Трёхмерный новогодний шарик"></canvas>
 
       <section class="gate" id="gate" aria-labelledby="gateTitle">
         <div class="gate-inner">

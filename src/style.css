@@ -111,8 +111,8 @@ button:focus-visible {
 .reset-btn {
   position: absolute;
   z-index: 14;
-  top: calc(var(--frame-top, 0px) + clamp(10px, 2.6vw, 18px) + env(safe-area-inset-top));
-  right: calc(var(--frame-left, 0px) + clamp(12px, 3.4vw, 22px) + env(safe-area-inset-right));
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
   min-height: 30px;
   padding: 0 12px;
   border: 1px solid var(--rule);
@@ -136,60 +136,84 @@ button:focus-visible {
   display: none;
 }
 
-.caption {
+.nav-btn {
   position: absolute;
   z-index: 12;
-  left: calc(var(--frame-left, 0px) + clamp(8px, 2vw, 16px));
-  top: calc(var(--frame-top, 0px) + var(--frame-h, 0px) - var(--caption-h, 0px));
-  width: calc(var(--frame-w, 100%) - clamp(16px, 4vw, 32px));
-  height: var(--caption-h, 0px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.55s ease 0.1s, transform 0.55s ease 0.1s;
-  text-align: center;
-}
-
-.stage[data-state="open"] .caption {
-  opacity: 1;
-  transform: none;
-}
-
-.caption-title {
-  margin: 0;
-  max-width: 100%;
-  overflow: hidden;
+  top: var(--nav-top, 42%);
+  left: max(calc(4px + env(safe-area-inset-left)), calc(var(--frame-left, 24px) - 54px));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(17px, 5vw, 23px);
-  font-weight: 500;
-  letter-spacing: 0.005em;
-  line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  cursor: pointer;
+  transform: translateY(-50%);
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.25s ease, transform 0.15s ease;
 }
 
-.caption-text {
-  margin: 0;
-  max-width: 30ch;
-  min-height: 1.3em;
-  color: var(--ink-soft);
-  font-family: var(--font-display);
-  font-size: clamp(12px, 3.2vw, 14px);
-  font-style: italic;
-  line-height: 1.35;
-  text-wrap: balance;
+.nav-btn--next {
+  left: auto;
+  right: max(calc(4px + env(safe-area-inset-right)), calc(100vw - var(--frame-left, 24px) - var(--frame-w, 0px) - 54px));
 }
 
-.caption-text:empty::before {
+.nav-btn::before {
   content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(38, 32, 25, 0.2);
+  border-radius: 50%;
+  background: rgba(236, 229, 215, 0.86);
+  box-shadow: 0 1px 2px rgba(38, 32, 25, 0.08);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-btn:hover::before {
+  background: rgba(244, 239, 228, 0.95);
+  border-color: rgba(38, 32, 25, 0.34);
+}
+
+.nav-btn:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.nav-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.nav-btn[hidden] {
+  display: none;
+}
+
+.nav-icon {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.2s ease;
+}
+
+.nav-btn[aria-busy="true"] .nav-icon {
+  opacity: 0.15;
+}
+
+.nav-btn[data-loading="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border: 1.5px solid rgba(38, 32, 25, 0.22);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.85s linear infinite;
 }
 
 .gate {
@@ -239,12 +263,11 @@ button:focus-visible {
 
 .gate-text {
   margin: 0 auto 26px;
-  max-width: 28ch;
+  max-width: 30ch;
   color: var(--ink-soft);
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 15px;
-  font-style: italic;
-  line-height: 1.55;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
