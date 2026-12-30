@@ -95,15 +95,15 @@ function showMissing(message, status) {
 
 if (ownerIndex < 0) {
   showMissing(
-    'Кажется, ссылка неполная или устарела. Попросите новую — и шарик появится.',
+    'Кажется, ссылка неполная или устарела. Попроси новую — и шарик появится.',
     missingToken ? 'В ссылке нет секретного кода.' : 'Шарик по этой ссылке не найден.',
   );
 } else {
   boot().catch((error) => {
     console.error(error);
     showMissing(
-      'Не получилось открыть шарик. Обновите страницу или откройте ссылку в Safari.',
-      'Ошибка загрузки. Попробуйте ещё раз.',
+      'Не получилось открыть шарик. Обнови страницу или открой ссылку в Safari.',
+      'Ошибка загрузки. Попробуй ещё раз.',
     );
   });
 }
@@ -355,7 +355,7 @@ async function boot() {
       } catch (fallbackError) {
         console.error(fallbackError);
         showMissing(
-          'Вашему браузеру не удалось показать трёхмерный шарик. Откройте ссылку в Safari на iPhone.',
+          'Браузер не смог показать трёхмерный шарик. Открой ссылку в Safari на iPhone.',
           'WebGL недоступен.',
         );
         return;
@@ -363,7 +363,7 @@ async function boot() {
     } else {
       console.error(error);
       showMissing(
-        'Вашему браузеру не удалось показать трёхмерный шарик. Откройте ссылку в Safari на iPhone.',
+        'Браузер не смог показать трёхмерный шарик. Открой ссылку в Safari на iPhone.',
         'WebGL недоступен.',
       );
       return;
@@ -764,7 +764,7 @@ async function boot() {
           clearLoading();
           if (targetView.disposed) {
             switching = false;
-            showToast('Не получилось загрузить шарик. Попробуйте ещё раз.');
+            showToast('Не получилось загрузить шарик. Попробуй ещё раз.');
             resolve(false);
             return;
           }
@@ -778,7 +778,7 @@ async function boot() {
           console.error(error);
           clearLoading();
           switching = false;
-          showToast('Не получилось загрузить шарик. Попробуйте ещё раз.');
+          showToast('Не получилось загрузить шарик. Попробуй ещё раз.');
           resolve(false);
         });
     });
@@ -811,7 +811,7 @@ async function boot() {
     console.error(error);
     stage.dataset.state = 'missing';
     gateTitle.textContent = 'Шарик не загрузился';
-    gateText.textContent = 'Проверьте соединение и обновите страницу. Если не поможет — откройте ссылку в Safari.';
+    gateText.textContent = 'Проверь соединение и обнови страницу. Если не поможет — открой ссылку в Safari.';
     gateStatus.textContent = 'Не удалось загрузить файл шарика.';
     startBtn.hidden = true;
     prevBtn.hidden = true;
@@ -908,7 +908,7 @@ async function boot() {
       }
       if (wasStarted && nextMode === 'pointer') {
         resetBtn.hidden = false;
-        showToast('Датчики движения недоступны — вращайте шарик пальцем.');
+        showToast('Датчики движения недоступны — вращай шарик пальцем.');
       }
     },
   });

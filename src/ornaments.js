@@ -59,15 +59,15 @@ const ORNAMENTS = [
   },
 ];
 
+const DEFAULT_TOKEN = 'ynk6KaUwvqXCjz5D';
+
 export function resolveGallery() {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('k');
 
   if (!token) {
-    if (import.meta.env.DEV) {
-      return { ornaments: ORNAMENTS, ownerIndex: 0, demo: true };
-    }
-    return { ornaments: ORNAMENTS, ownerIndex: -1, demo: false, missingToken: true };
+    const defaultIndex = ORNAMENTS.findIndex((item) => item.token === DEFAULT_TOKEN);
+    return { ornaments: ORNAMENTS, ownerIndex: defaultIndex, demo: true, missingToken: false };
   }
 
   const ownerIndex = ORNAMENTS.findIndex((item) => item.token === token);
